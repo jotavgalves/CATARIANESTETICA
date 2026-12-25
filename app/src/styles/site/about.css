@@ -1,0 +1,18 @@
+.about { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; padding: 120px 0 0; }
+.about > img { width: 100%; height: auto; padding-left: var(--margin); }
+.about-copy { padding: 0 var(--margin) 0 72px; }
+.about h2 { margin-bottom: 36px; color: var(--wine); }
+.about p { max-width: 540px; color: var(--text); font-size: 21px; }
+.about p + p { margin-top: 18px; }
+
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .about-copy { padding-left: 48px; }
+}
+
+@media (max-width: 1279px) {
+  .about { display: block; padding: 0; }
+  .about > img { padding: 0; }
+  .about-copy { padding: 44px var(--margin) 0; }
+  .about h2 { margin-bottom: 24px; }
+  .about p { font-size: 19px; }
+}

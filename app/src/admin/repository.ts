@@ -14,11 +14,12 @@ import type {
   TestimonialRecord,
   TrackingConfig,
 } from "../lib/types";
+import type { EditionChanges } from "./edition-store";
 import { AdminError, normalizeAdminError } from "./errors";
 import type { MediaKind } from "./media-schema";
 import type { MediaTransform } from "./media-processor";
 
-export type EditableTable = "cq_procedures" | "cq_results" | "cq_testimonials" | "cq_faq_items";
+export type EditableTable = "cq_sections" | "cq_procedures" | "cq_results" | "cq_testimonials" | "cq_faq_items";
 export type EditableRecord = ProcedureRecord | ResultRecord | TestimonialRecord | FaqRecord;
 
 export interface Membership {
@@ -185,6 +186,12 @@ export async function upsertRecord(table: EditableTable, siteId: string, payload
   }
   const { error } = await supabase.from(table).insert(cleanPayload);
   if (error) throw dataError(error, "CMS_RECORD_CREATE_FAILED", "Não foi possível criar este item.");
+}
+
+/** Grava a edição de conteúdo. As configurações vão por último porque levam a marca de "gravado". */
+export async function saveEdition(siteId: string, { records, settings }: EditionChanges): Promise<void> {
+  await Promise.all(records.map((change) => upsertRecord(change.table, siteId, change.payload, change.id)));
+  await saveSettings(siteId, settings);
 }
 
 export async function deleteRecord(table: EditableTable, siteId: string, id: string): Promise<void> {

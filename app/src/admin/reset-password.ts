@@ -1,4 +1,6 @@
+import { escapeHtml } from "../lib/html";
 import { authErrorMessage, consumeAuthUrlNotice, updatePassword, waitForSession } from "./auth-controller";
+import { textInput } from "./fields";
 
 function requiredElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -8,21 +10,23 @@ function requiredElement<T extends Element>(selector: string): T {
 
 const root = requiredElement<HTMLElement>("#reset-root");
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
-
 function renderError(message: string, code: string): void {
-  root.innerHTML = `<p class="eyebrow">Recuperação de acesso</p><h2>Não foi possível redefinir a senha</h2><div class="status-message is-error">${escapeHtml(message)}</div><p class="auth-help">Código: ${escapeHtml(code)}</p><a class="button button-primary" href="/admin/">Voltar para o login</a>`;
+  root.innerHTML = `
+    <h1>O link não funcionou</h1>
+    <div class="form-message is-error">${escapeHtml(message)}</div>
+    <p>Código: ${escapeHtml(code)}</p>
+    <a class="button button-primary" href="/admin/">Voltar para o painel</a>`;
 }
 
 function renderForm(): void {
-  root.innerHTML = `<p class="eyebrow">Recuperação de acesso</p><h2>Defina uma nova senha</h2><p>Use pelo menos 10 caracteres.</p><form class="form-grid" data-reset-password><div class="field field-full"><label for="new-password">Nova senha</label><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="10" required></div><div class="field field-full"><label for="confirm-password">Confirmar senha</label><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="10" required></div><div class="status-message field-full" data-reset-status hidden></div><div class="form-actions"><button class="button button-primary" type="submit">Salvar nova senha</button></div></form>`;
+  root.innerHTML = `
+    <h1>Crie a senha nova</h1>
+    <form class="form-grid" data-reset-password>
+      ${textInput("new_password", "Senha nova", "", { type: "password", autocomplete: "new-password", minlength: 10, required: true, help: "Pelo menos 10 caracteres." })}
+      ${textInput("confirm_password", "Repita a senha", "", { type: "password", autocomplete: "new-password", minlength: 10, required: true })}
+      <div class="form-message" data-reset-status hidden></div>
+      <button class="button button-primary" type="submit">Salvar senha</button>
+    </form>`;
 }
 
 async function initialize(): Promise<void> {
@@ -69,7 +73,7 @@ root.addEventListener("submit", (event) => {
   }
 
   if (button) button.disabled = true;
-  showStatus("Salvando nova senha…", false);
+  showStatus("Salvando", false);
   void updatePassword(password).then(() => {
     window.location.assign("/admin/?password_updated=1");
   }).catch((error: unknown) => {

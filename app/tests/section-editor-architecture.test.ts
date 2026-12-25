@@ -7,7 +7,7 @@ const read = (path: string): string => readFileSync(resolve(root, path), "utf8")
 
 describe("visual section editor architecture", () => {
   it("does not expose or parse section JSON", () => {
-    const render = read("src/admin/render.ts");
+    const render = read("src/admin/views/content.ts");
     const main = read("src/admin/main.ts");
     expect(render).not.toMatch(/name=["']content["']/);
     expect(render).not.toMatch(/JSON\.stringify\(item\.content/);
@@ -17,7 +17,7 @@ describe("visual section editor architecture", () => {
 
   it("keeps section responsibilities in one module each", () => {
     const main = read("src/admin/main.ts");
-    const render = read("src/admin/render.ts");
+    const render = read("src/admin/views/content.ts");
     expect(main.match(/serializeSectionContent/g)?.length ?? 0).toBe(2);
     expect(main.match(/handleSectionEditorClick/g)?.length ?? 0).toBe(2);
     expect(render.match(/renderSectionEditor/g)?.length ?? 0).toBe(2);

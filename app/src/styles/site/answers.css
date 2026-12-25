@@ -1,0 +1,16 @@
+/* Perguntas, necessidades e etapas: título de um lado, lista do outro. */
+.text-section { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; padding: 128px var(--margin) 112px; }
+.text-section .section-heading { grid-column: 1 / 5; }
+.text-section .answers { grid-column: 5 / 13; }
+.section-heading h2 { color: var(--wine); }
+.section-heading p { max-width: 400px; margin-top: 26px; color: var(--text); }
+.answers div { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; padding: 24px 0; border-top: 1px solid var(--line); }
+.answers dt { padding-right: 24px; font-size: 20px; font-weight: 600; line-height: 1.35; }
+.answers dd { color: var(--text); }
+
+@media (max-width: 1279px) {
+  .text-section { display: block; padding: 76px var(--margin) 60px; }
+  .answers { margin-top: 28px; }
+  .answers div { display: block; padding: 20px 0; }
+  .answers dd { margin-top: 8px; }
+}

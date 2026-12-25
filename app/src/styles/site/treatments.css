@@ -1,0 +1,39 @@
+/* Cada tratamento com a sua foto; as larguras se alternam de uma linha para a outra. */
+.treatments { padding: 112px var(--margin) 128px; color: var(--wine); }
+.treatments h2 { max-width: 8em; }
+.treatment-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 88px 24px; margin-top: 64px; }
+.treatment { grid-column: span 5; }
+
+.treatment:nth-child(4n + 1),
+.treatment:nth-child(4n) { grid-column: span 7; }
+.treatment-photo { display: block; height: 560px; overflow: hidden; }
+.treatment-photo img { width: 100%; height: 100%; object-fit: cover; transition: scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.treatment:hover .treatment-photo img { scale: 1.035; }
+.treatment h3 { margin-top: 26px; font-size: 44px; line-height: 1; letter-spacing: -0.035em; }
+.treatment p { max-width: 440px; margin: 12px 0 18px; color: var(--text); }
+.treatment .treatment-details { margin-top: -8px; font-size: 17px; }
+.treatments-body { background: var(--wine); color: var(--nude); }
+.treatments-body .treatment p { color: #eccdc0; }
+.treatments-body .treatment-photo { height: 640px; }
+
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .treatment-photo,
+  .treatments-body .treatment-photo { height: 40vw; }
+}
+
+@media (max-width: 1279px) {
+  .treatments { padding: 64px var(--margin) 72px; }
+  .treatment-grid { gap: 48px 24px; margin-top: 32px; }
+
+  .treatment-photo,
+  .treatments-body .treatment-photo { height: 58vw; }
+  .treatment h3 { margin-top: 20px; font-size: 36px; }
+}
+
+@media (max-width: 700px) {
+  .treatment-grid { display: block; }
+  .treatment + .treatment { margin-top: 52px; }
+
+  .treatment-photo,
+  .treatments-body .treatment-photo { height: 96vw; margin: 0 calc(var(--margin) * -1); }
+}

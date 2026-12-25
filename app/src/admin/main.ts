@@ -1,3 +1,5 @@
+import { applyEdition, isEditionStored } from "../lib/edition";
+import { edition } from "../lib/edition-2026-12";
 import type { AdminData, JsonObject } from "../lib/types";
 import {
   authErrorMessage,
@@ -10,13 +12,16 @@ import {
   subscribeToAuth,
   updatePassword,
 } from "./auth-controller";
+import { editionChanges } from "./edition-store";
 import { AdminError, formatAdminError, normalizeAdminError, reportAdminError } from "./errors";
 import { createMediaController } from "./media-controller";
-import { renderAdmin, renderLogin, type AdminTab, type AdminViewState, type LoginViewState } from "./render";
+import { moveRecord, nextOrder, type OrderedRecord } from "./ordering";
+import { renderAdmin } from "./render";
 import {
   deleteRecord,
   loadAdminData,
   loadMembership,
+  saveEdition,
   saveSection,
   saveSettings,
   saveTracking,
@@ -27,6 +32,8 @@ import {
 } from "./repository";
 import { serializeSectionContent } from "./section-content";
 import { handleSectionEditorClick } from "./section-controller";
+import { NEW_RECORD, type AdminTab, type AdminViewState, type LoginViewState } from "./view-state";
+import { renderLogin } from "./views/login";
 
 function requiredElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -45,6 +52,7 @@ let loginState: LoginViewState = {
 };
 
 const editableTable: Record<string, EditableTable> = {
+  section: "cq_sections",
   procedure: "cq_procedures",
   result: "cq_results",
   testimonial: "cq_testimonials",
@@ -53,6 +61,16 @@ const editableTable: Record<string, EditableTable> = {
 
 function render(): void {
   root.innerHTML = state ? renderAdmin(state) : renderLogin(loginState);
+  root.querySelector("[data-tab][aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
+/** Troca de tela dentro do painel: volta ao topo e põe o foco no título novo. */
+function openView(tab: AdminTab, editingId: string | null): void {
+  if (!state) return;
+  Object.assign(state, { tab, editingId, message: "" });
+  render();
+  window.scrollTo(0, 0);
+  root.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
 }
 
 function value(form: FormData, key: string): string {
@@ -64,9 +82,9 @@ function checked(form: HTMLFormElement, key: string): boolean {
   return form.querySelector<HTMLInputElement>(`[name="${key}"]`)?.checked ?? false;
 }
 
-function numberValue(form: FormData, key: string): number {
-  const parsed = Number(value(form, key));
-  return Number.isFinite(parsed) ? parsed : 0;
+/** Só os campos que existem no formulário: o que o painel não mostra continua como está no banco. */
+function presentValues(form: FormData, keys: string[]): Record<string, string> {
+  return Object.fromEntries(keys.filter((key) => form.has(key)).map((key) => [key, value(form, key)]));
 }
 
 function slugify(valueToConvert: string): string {
@@ -103,7 +121,6 @@ function setMessage(message: string, isError = false): void {
   status.textContent = message;
   status.hidden = !message;
   status.classList.toggle("is-error", isError);
-  status.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 function clearFormErrors(form: HTMLFormElement): void {
@@ -133,7 +150,7 @@ function setFormBusy(form: HTMLFormElement, busy: boolean): void {
   if (!submitButton) return;
   if (busy) {
     submitButton.dataset.originalLabel = submitButton.textContent ?? "Salvar";
-    submitButton.textContent = form.dataset.form === "media" ? "Preparando mídia…" : "Salvando…";
+    submitButton.textContent = form.dataset.form === "media" ? "Preparando a foto" : "Salvando";
     submitButton.disabled = true;
     form.setAttribute("aria-busy", "true");
     return;
@@ -155,6 +172,7 @@ function normalizeOperationError(context: string, error: unknown): AdminError {
     tracking: { code: "CMS_TRACKING_SAVE_FAILED", message: "Não foi possível salvar o rastreamento." },
     "tracking-secrets": { code: "CMS_TRACKING_SECRET_FAILED", message: "Não foi possível salvar as credenciais." },
     media: { code: "MEDIA_UPLOAD_FAILED", message: "Não foi possível enviar a mídia." },
+    order: { code: "CMS_ORDER_SAVE_FAILED", message: "Não foi possível mudar a ordem." },
     delete: { code: "CMS_DELETE_FAILED", message: "Não foi possível excluir o item." },
     initialization: { code: "CMS_INITIALIZATION_FAILED", message: "Não foi possível carregar o painel." },
   };
@@ -173,13 +191,25 @@ function handleAdminFailure(context: string, error: unknown, form?: HTMLFormElem
   setMessage(formatAdminError(normalized), true);
 }
 
+function withEdition(stored: AdminData): Pick<AdminViewState, "data" | "storedData"> {
+  return { data: applyEdition(stored, edition), storedData: isEditionStored(stored, edition) ? null : stored };
+}
+
+/** Antes da primeira alteração, o banco recebe os textos que o site já mostra. */
+async function storeEdition(): Promise<void> {
+  if (!state?.storedData) return;
+  await saveEdition(state.membership.siteId, editionChanges(state.storedData, state.data));
+  state.storedData = null;
+}
+
 async function reloadData(message = ""): Promise<void> {
   if (!state) return;
-  state.data = await loadAdminData(state.membership);
+  Object.assign(state, withEdition(await loadAdminData(state.membership)));
   state.message = message;
   state.isError = false;
   state.editingId = null;
   render();
+  window.scrollTo(0, 0);
 }
 
 const mediaController = createMediaController({
@@ -198,7 +228,7 @@ function initializeAuthenticatedOnce(): Promise<void> {
     const data: AdminData = await loadAdminData(membership);
     state = {
       membership,
-      data,
+      ...withEdition(data),
       tab: "dashboard",
       editingId: null,
       mediaFilter: "active",
@@ -264,53 +294,57 @@ async function submitPasswordChange(form: HTMLFormElement): Promise<void> {
   if (password !== confirmation) throw new Error("As senhas não são iguais.");
   await updatePassword(password);
   form.reset();
-  setMessage("Senha atualizada com sucesso.");
+  setMessage("Senha trocada.");
 }
 
 async function submitSettings(form: HTMLFormElement): Promise<void> {
   if (!state) return;
   const data = new FormData(form);
   const keys = [
-    "professional_name", "professional_title", "logo_url", "favicon_url", "whatsapp", "phone",
+    "professional_name", "logo_url", "favicon_url", "whatsapp", "phone",
     "email", "instagram_url", "address_line", "city", "state", "maps_url", "opening_hours",
     "seo_title", "seo_description", "footer_text",
   ];
-  const payload = Object.fromEntries(keys.map((key) => [key, value(data, key)]));
-  await saveSettings(state.membership.siteId, payload);
-  await reloadData("Configurações salvas.");
+  await saveSettings(state.membership.siteId, presentValues(data, keys));
+  await reloadData("Contato e dados salvos.");
 }
 
 async function submitHero(form: HTMLFormElement): Promise<void> {
   if (!state) return;
   const data = new FormData(form);
+  const current = state.data.settings.hero;
   const hero: JsonObject = {
-    ...state.data.settings.hero,
-    eyebrow: value(data, "eyebrow"),
-    title: value(data, "title"),
-    subtitle: value(data, "subtitle"),
-    image_url: value(data, "image_url"),
-    mobile_image_url: value(data, "mobile_image_url"),
-    primary_cta: value(data, "primary_cta"),
-    secondary_cta: value(data, "secondary_cta"),
+    ...current,
+    ...presentValues(data, [
+      "title", "subtitle", "primary_cta", "image_url", "cutout_url", "mobile_image_url",
+      "share_image_url", "footer_title", "footer_note",
+    ]),
   };
+  if (hero.image_url !== current.image_url) {
+    if (hero.cutout_url === current.cutout_url) hero.cutout_url = "";
+    if (hero.mobile_image_url === current.mobile_image_url) hero.mobile_image_url = "";
+  }
   await saveSettings(state.membership.siteId, { hero });
-  await reloadData("Primeira tela atualizada.");
+  await reloadData("Abertura salva.");
 }
 
 async function submitSection(form: HTMLFormElement): Promise<void> {
   if (!state) return;
   const data = new FormData(form);
   const sectionKey = value(data, "section_key");
-  const content = serializeSectionContent(sectionKey, form);
-  await saveSection(state.membership.siteId, value(data, "id"), {
-    eyebrow: value(data, "eyebrow"),
-    title: value(data, "title"),
-    subtitle: value(data, "subtitle"),
-    content,
-    sort_order: numberValue(data, "sort_order"),
+  const id = value(data, "id");
+  const current = state.data.sections.find((section) => section.id === id);
+  await saveSection(state.membership.siteId, id, {
+    ...presentValues(data, ["title", "subtitle"]),
+    content: { ...current?.content, ...serializeSectionContent(sectionKey, form) },
     is_enabled: checked(form, "is_enabled"),
   });
-  await reloadData("Seção atualizada.");
+  await reloadData("Seção salva.");
+}
+
+/** Registro novo entra no fim da lista. */
+function newRecordOrder(form: FormData, items: OrderedRecord[]): Partial<OrderedRecord> {
+  return value(form, "id") ? {} : { sort_order: nextOrder(items) };
 }
 
 async function submitProcedure(form: HTMLFormElement): Promise<void> {
@@ -318,23 +352,20 @@ async function submitProcedure(form: HTMLFormElement): Promise<void> {
   const data = new FormData(form);
   const name = value(data, "name");
   const slug = value(data, "slug") || slugify(name);
-  if (!slug) throw new AdminError("Informe um nome válido para gerar o identificador.", "CMS_PROCEDURE_SLUG_EMPTY", "name");
+  if (!slug) throw new AdminError("Escreva o nome do tratamento.", "CMS_PROCEDURE_SLUG_EMPTY", "name");
   await upsertRecord("cq_procedures", state.membership.siteId, {
     name,
     slug,
     category: value(data, "category"),
     image_url: value(data, "image_url"),
     short_description: value(data, "short_description"),
-    full_description: value(data, "full_description"),
     duration: value(data, "duration"),
     session_estimate: value(data, "session_estimate"),
-    contraindications: value(data, "contraindications"),
     whatsapp_message: value(data, "whatsapp_message"),
-    sort_order: numberValue(data, "sort_order"),
-    is_featured: checked(form, "is_featured"),
     is_published: checked(form, "is_published"),
+    ...newRecordOrder(data, state.data.procedures),
   }, value(data, "id") || undefined);
-  await reloadData("Procedimento salvo.");
+  await reloadData("Tratamento salvo.");
 }
 
 async function submitResult(form: HTMLFormElement): Promise<void> {
@@ -342,7 +373,10 @@ async function submitResult(form: HTMLFormElement): Promise<void> {
   const data = new FormData(form);
   const isPublished = checked(form, "is_published");
   const hasConsent = checked(form, "consent_confirmed");
-  if (isPublished && !hasConsent) throw new AdminError("Confirme a autorização antes de publicar o resultado.", "CONTENT_CONSENT_REQUIRED", "consent_confirmed");
+  if (isPublished && !hasConsent) throw new AdminError("Confirme a autorização para mostrar no site.", "CONTENT_CONSENT_REQUIRED", "consent_confirmed");
+  for (const [key, label] of [["before_image_url", "antes"], ["after_image_url", "depois"]] as const) {
+    if (!value(data, key)) throw new AdminError(`Escolha a foto de ${label}.`, "CMS_RESULT_PHOTO_REQUIRED", key);
+  }
   await upsertRecord("cq_results", state.membership.siteId, {
     title: value(data, "title"),
     summary: value(data, "summary"),
@@ -354,11 +388,11 @@ async function submitResult(form: HTMLFormElement): Promise<void> {
     treatment_period: value(data, "treatment_period"),
     testimonial_text: value(data, "testimonial_text"),
     client_display_name: value(data, "client_display_name"),
-    sort_order: numberValue(data, "sort_order"),
     consent_confirmed: hasConsent,
     is_published: isPublished,
+    ...newRecordOrder(data, state.data.results),
   }, value(data, "id") || undefined);
-  await reloadData("Resultado salvo.");
+  await reloadData("Antes e depois salvo.");
 }
 
 async function submitTestimonial(form: HTMLFormElement): Promise<void> {
@@ -366,18 +400,17 @@ async function submitTestimonial(form: HTMLFormElement): Promise<void> {
   const data = new FormData(form);
   const isPublished = checked(form, "is_published");
   const hasConsent = checked(form, "consent_confirmed");
-  if (isPublished && !hasConsent) throw new AdminError("Confirme a autorização antes de publicar o depoimento.", "CONTENT_CONSENT_REQUIRED", "consent_confirmed");
+  if (isPublished && !hasConsent) throw new AdminError("Confirme a autorização para mostrar no site.", "CONTENT_CONSENT_REQUIRED", "consent_confirmed");
   await upsertRecord("cq_testimonials", state.membership.siteId, {
     client_display_name: value(data, "client_display_name"),
     procedure_id: value(data, "procedure_id") || null,
     photo_url: value(data, "photo_url"),
     testimonial_text: value(data, "testimonial_text"),
-    rating: Math.min(5, Math.max(1, numberValue(data, "rating"))),
     source_name: value(data, "source_name"),
     source_url: value(data, "source_url"),
-    sort_order: numberValue(data, "sort_order"),
     consent_confirmed: hasConsent,
     is_published: isPublished,
+    ...newRecordOrder(data, state.data.testimonials),
   }, value(data, "id") || undefined);
   await reloadData("Depoimento salvo.");
 }
@@ -388,8 +421,8 @@ async function submitFaq(form: HTMLFormElement): Promise<void> {
   await upsertRecord("cq_faq_items", state.membership.siteId, {
     question: value(data, "question"),
     answer: value(data, "answer"),
-    sort_order: numberValue(data, "sort_order"),
     is_published: checked(form, "is_published"),
+    ...newRecordOrder(data, state.data.faq),
   }, value(data, "id") || undefined);
   await reloadData("Pergunta salva.");
 }
@@ -409,7 +442,7 @@ async function submitTracking(form: HTMLFormElement): Promise<void> {
     google_ads_browser_enabled: checked(form, "google_ads_browser_enabled"),
     google_ads_server_enabled: checked(form, "google_ads_server_enabled"),
   });
-  await reloadData("Configuração de rastreamento salva.");
+  await reloadData("Medição salva.");
 }
 
 async function submitTrackingSecrets(form: HTMLFormElement): Promise<void> {
@@ -424,13 +457,38 @@ async function submitTrackingSecrets(form: HTMLFormElement): Promise<void> {
     const current = value(data, key);
     if (current) secrets[key] = current;
   }
-  if (Object.keys(secrets).length === 0) throw new Error("Informe ao menos uma credencial.");
+  if (Object.keys(secrets).length === 0) throw new Error("Preencha pelo menos uma chave.");
   await saveTrackingSecrets(state.membership.siteId, secrets);
-  setMessage("Credenciais criptografadas e salvas.");
+  setMessage("Chaves salvas.");
+}
+
+const editsContent = new Set(["settings", "hero", "section", "procedure", "result", "testimonial", "faq"]);
+
+async function handleMove(button: HTMLElement): Promise<void> {
+  if (!state) return;
+  const { move, moveId, moveType } = button.dataset;
+  const table = editableTable[moveType ?? ""];
+  const { data, membership } = state;
+  const lists: Record<EditableTable, OrderedRecord[]> = {
+    cq_sections: data.sections,
+    cq_procedures: data.procedures,
+    cq_results: data.results,
+    cq_testimonials: data.testimonials,
+    cq_faq_items: data.faq,
+  };
+  if (!table || !moveId) return;
+  await storeEdition();
+  const changes = moveRecord(lists[table], moveId, move === "up" ? "up" : "down");
+  await Promise.all(changes.map(({ id, sort_order }) => upsertRecord(table, membership.siteId, { sort_order }, id)));
+  const { scrollY } = window;
+  await reloadData("Ordem salva.");
+  window.scrollTo(0, scrollY);
+  root.querySelector<HTMLElement>(`[data-move-id="${moveId}"][data-move="${move}"]`)?.focus({ preventScroll: true });
 }
 
 async function handleSubmit(form: HTMLFormElement): Promise<void> {
-  const kind = form.dataset.form;
+  const kind = form.dataset.form ?? "";
+  if (editsContent.has(kind)) await storeEdition();
   if (kind === "login") return submitLogin(form);
   if (kind === "password") return submitPasswordChange(form);
   if (kind === "settings") return submitSettings(form);
@@ -479,11 +537,21 @@ root.addEventListener("click", (event) => {
   }
 
   const tabButton = target.closest<HTMLButtonElement>("[data-tab]");
-  if (tabButton && state) {
-    state.tab = tabButton.dataset.tab as AdminTab;
-    state.editingId = null;
-    state.message = "";
-    render();
+  if (tabButton) {
+    openView(tabButton.dataset.tab as AdminTab, null);
+    return;
+  }
+
+  if (target.closest("[data-store-edition]")) {
+    void storeEdition()
+      .then(() => reloadData("Textos e fotos gravados."))
+      .catch((error: unknown) => handleAdminFailure("settings", error));
+    return;
+  }
+
+  const moveButton = target.closest<HTMLElement>("[data-move]");
+  if (moveButton) {
+    void handleMove(moveButton).catch((error: unknown) => handleAdminFailure("order", error));
     return;
   }
 
@@ -505,15 +573,13 @@ root.addEventListener("click", (event) => {
   }
 
   if (target.closest("[data-cancel-edit]") && state) {
-    state.editingId = null;
-    render();
+    openView(state.tab, null);
     return;
   }
 
   const editButton = target.closest<HTMLElement>("[data-edit-id]");
   if (editButton && state) {
-    state.editingId = editButton.dataset.editId ?? null;
-    render();
+    openView(state.tab, editButton.dataset.editId ?? NEW_RECORD);
     return;
   }
 
@@ -521,9 +587,11 @@ root.addEventListener("click", (event) => {
   if (deleteButton && state) {
     const table = editableTable[deleteButton.dataset.deleteType ?? ""];
     const id = deleteButton.dataset.deleteId;
-    if (!table || !id || !window.confirm("Excluir este item?")) return;
-    void deleteRecord(table, state.membership.siteId, id)
-      .then(() => reloadData("Item excluído."))
+    if (!table || !id || !window.confirm("Excluir? Não dá para desfazer.")) return;
+    const { siteId } = state.membership;
+    void storeEdition()
+      .then(() => deleteRecord(table, siteId, id))
+      .then(() => reloadData("Excluído."))
       .catch((error: unknown) => handleAdminFailure("delete", error));
   }
 });

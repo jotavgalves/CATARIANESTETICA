@@ -1,0 +1,12 @@
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--control-line); border-radius: 22px; background: transparent; color: var(--wine); font-weight: 600; white-space: nowrap; transition: background-color 0.15s ease, border-color 0.15s ease; }
+.button:hover { border-color: var(--wine); background: var(--nude); }
+.button:disabled { opacity: 0.55; cursor: default; }
+.button-primary { border-color: var(--wine); background: var(--wine); color: #fff; }
+.button-primary:hover { background: var(--wine-hover); }
+.button-quiet { padding: 0 12px; border-color: transparent; }
+.button-quiet:hover { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; background: transparent; }
+.button-danger { color: var(--danger); }
+
+.icon-button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--wine); font-size: 19px; }
+.icon-button:hover { background: var(--nude); }
+.icon-button:disabled { opacity: 0.25; background: transparent; cursor: default; }

@@ -1,5 +1,7 @@
 # Catarina Queiroz Clínica Estética
 
+> **O site e o painel no ar ficam em [`app/`](app/README.md)**, publicados pelo Cloudflare Pages (`dracatarinaqueiroz`) a cada envio para `main`. O desenho atual está em [`app/docs/DESENHO-2026-12.md`](app/docs/DESENHO-2026-12.md). O que vem abaixo descreve a primeira versão, guardada na raiz.
+
 Base preparada para Cloudflare Pages com site público configurável e painel em `/adm/`.
 
 ## Estrutura

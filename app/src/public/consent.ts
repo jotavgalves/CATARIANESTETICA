@@ -35,12 +35,12 @@ export function renderConsentBanner(root: HTMLElement, onDecision: (state: Conse
   if (readConsent()) return;
   root.innerHTML = `
     <aside class="consent-banner" aria-label="Preferências de privacidade">
-      <h2>Privacidade e medição</h2>
-      <p>Usamos dados de medição para entender o desempenho do site e, com sua autorização, melhorar campanhas de publicidade.</p>
+      <h2>Podemos medir sua visita?</h2>
+      <p>A medição mostra o que funciona no site. Com a sua autorização, ela também ajuda nos anúncios da clínica.</p>
       <div class="consent-actions">
-        <button class="button button-primary" type="button" data-consent="all">Aceitar todos</button>
-        <button class="button button-outline" type="button" data-consent="analytics">Somente análise</button>
-        <button class="button button-outline" type="button" data-consent="necessary">Somente necessários</button>
+        <button class="button button-wine" type="button" data-consent="all">Aceitar</button>
+        <button class="button" type="button" data-consent="analytics">Só medir o site</button>
+        <button class="button" type="button" data-consent="necessary">Recusar</button>
       </div>
     </aside>`;
 

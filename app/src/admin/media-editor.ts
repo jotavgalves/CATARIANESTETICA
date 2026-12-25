@@ -1,3 +1,4 @@
+import { escapeHtml } from "../lib/html";
 import { mediaAspectRatio, type MediaSlotDefinition } from "./media-schema";
 import {
   normalizeMediaTransform,
@@ -21,30 +22,23 @@ function previewDimensions(source: PreparedMediaSource, slot: MediaSlotDefinitio
 }
 
 function editorMarkup(slot: MediaSlotDefinition, source: PreparedMediaSource): string {
-  const ratio = mediaAspectRatio(slot);
-  const format = ratio ? `${slot.width} × ${slot.height}px` : "proporção original";
-  const minimumZoom = slot.fit === "contain" ? 0.5 : 1;
+  const format = mediaAspectRatio(slot) ? `${slot.width} por ${slot.height} px` : "proporção original";
   return `
     <form method="dialog" class="media-editor-card">
       <header class="media-editor-header">
-        <div><p class="eyebrow">Enquadramento</p><h2>${slot.label}</h2><p>${slot.help}</p></div>
-        <button class="media-editor-close" type="button" data-media-editor-cancel aria-label="Cancelar">×</button>
+        <h2>${slot.label}</h2>
+        <p>Arraste a foto para escolher o que aparece. Sai em ${format}.</p>
       </header>
-      <div class="media-editor-layout">
-        <div class="media-editor-stage" data-media-editor-stage>
-          <canvas data-media-editor-canvas aria-label="Prévia do enquadramento"></canvas>
-          <span class="media-editor-grid" aria-hidden="true"></span>
-        </div>
-        <aside class="media-editor-controls">
-          <div class="media-editor-source"><strong>${source.originalName}</strong><span>${source.width} × ${source.height}px · ${source.mimeType || "arquivo de imagem"}</span></div>
-          <label class="field"><span>Preenchimento</span><select data-media-editor-fit><option value="cover">Recortar para preencher</option><option value="contain">Mostrar imagem inteira</option></select></label>
-          <label class="field"><span>Zoom</span><input data-media-editor-zoom type="range" min="${minimumZoom}" max="3" step="0.01" value="1"><output data-media-editor-zoom-output>100%</output></label>
-          <div class="media-editor-control-row"><button class="button button-outline button-small" type="button" data-media-editor-rotate-left>Girar à esquerda</button><button class="button button-outline button-small" type="button" data-media-editor-rotate-right>Girar à direita</button></div>
-          <button class="button button-outline button-small" type="button" data-media-editor-reset>Restaurar enquadramento</button>
-          <div class="media-editor-summary"><strong>Saída</strong><span>${format}</span><span>Arraste a imagem para reposicionar.</span></div>
-        </aside>
+      <div class="media-editor-stage${slot.transparent ? " media-editor-stage-dark" : ""}" data-media-editor-stage>
+        <canvas data-media-editor-canvas aria-label="Prévia do enquadramento"></canvas>
       </div>
-      <footer class="media-editor-actions"><button class="button button-outline" type="button" data-media-editor-cancel>Cancelar</button><button class="button button-primary" type="submit" value="confirm">Usar este enquadramento</button></footer>
+      <div class="media-editor-controls">
+        <p class="media-editor-source">${escapeHtml(source.originalName)}<br>${source.width} por ${source.height} px</p>
+        <label class="field"><span>Encaixe</span><select data-media-editor-fit><option value="cover">Preencher o quadro</option><option value="contain">Mostrar a foto inteira</option></select></label>
+        <label class="field"><span>Aproximação <output data-media-editor-zoom-output>100%</output></span><input data-media-editor-zoom type="range" max="3" step="0.01" value="1"></label>
+        <div class="media-editor-buttons"><button class="button" type="button" data-media-editor-rotate-left>Girar para a esquerda</button><button class="button" type="button" data-media-editor-rotate-right>Girar para a direita</button><button class="button button-quiet" type="button" data-media-editor-reset>Começar de novo</button></div>
+      </div>
+      <footer class="media-editor-actions"><button class="button button-primary" type="submit" value="confirm">Usar esta foto</button><button class="button button-quiet" type="button" data-media-editor-cancel>Cancelar</button></footer>
     </form>`;
 }
 
@@ -93,7 +87,7 @@ export function openMediaEditor(
 
   const draw = (): void => {
     transform = normalizeMediaTransform(source, dimensions.width, dimensions.height, transform);
-    const rendered = renderMediaCanvas(source, dimensions.width, dimensions.height, transform, slot.kind === "logo" || slot.kind === "favicon");
+    const rendered = renderMediaCanvas(source, dimensions.width, dimensions.height, transform, Boolean(slot.transparent));
     const context = canvas.getContext("2d");
     if (!context) return;
     context.clearRect(0, 0, canvas.width, canvas.height);

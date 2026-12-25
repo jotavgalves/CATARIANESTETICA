@@ -1,3 +1,4 @@
+import { escapeHtml } from "../lib/html";
 import type { PublicSitePayload } from "../lib/types";
 
 const PRIMARY_CANONICAL_ORIGIN = "https://catarinaqueiroz.com.br";
@@ -10,6 +11,7 @@ export interface SeoSnapshot {
   description: string;
   imageUrl: string;
   robots: string;
+  iconLinks: string;
   verificationToken: string;
   structuredData: Record<string, unknown>;
 }
@@ -17,6 +19,7 @@ export interface SeoSnapshot {
 function safeHttpUrl(value: unknown): string {
   const candidate = String(value ?? "").trim();
   if (!candidate) return "";
+  if (/^\/(?!\/)/.test(candidate)) return `${PRIMARY_CANONICAL_ORIGIN}${candidate}`;
   try {
     const parsed = new URL(/^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
@@ -32,18 +35,31 @@ function originFrom(value: unknown): string {
   return new URL(parsed).origin;
 }
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
+/** Foto que o WhatsApp e as redes mostram junto do link. */
+function shareImage(data: PublicSitePayload): string {
+  return safeHttpUrl(data.settings.hero.share_image_url) || `${PRIMARY_CANONICAL_ORIGIN}/og.jpg`;
+}
+
+/** Ícones do desenho, ou os enviados pelo painel quando houver. */
+function renderIconLinks(data: PublicSitePayload): string {
+  const uploaded = data.settings.favicon_url;
+  if (!uploaded || uploaded === "/favicon.svg") {
+    return [
+      '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
+      '<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">',
+      '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
+    ].join("\n  ");
+  }
+  const touch = data.media_assets?.favicon.favicon_180 || uploaded;
+  return [
+    `<link rel="icon" href="${escapeHtml(uploaded)}">`,
+    `<link rel="apple-touch-icon" href="${escapeHtml(touch)}">`,
+  ].join("\n  ");
 }
 
 function buildStructuredData(data: PublicSitePayload, canonicalUrl: string): Record<string, unknown> {
   const settings = data.settings;
-  const heroImage = safeHttpUrl(settings.hero.image_url);
+  const heroImage = shareImage(data);
   const logo = safeHttpUrl(settings.logo_url);
   const instagram = safeHttpUrl(settings.instagram_url);
   const map = safeHttpUrl(settings.maps_url);
@@ -74,7 +90,7 @@ function buildStructuredData(data: PublicSitePayload, canonicalUrl: string): Rec
 
   if (settings.email) business.email = settings.email;
   if (logo) business.logo = logo;
-  if (heroImage) business.image = [heroImage];
+  business.image = [heroImage];
   if (instagram) business.sameAs = [instagram];
   if (map) business.hasMap = map;
   if (data.procedures.length > 0) {
@@ -113,7 +129,7 @@ function buildStructuredData(data: PublicSitePayload, canonicalUrl: string): Rec
     isPartOf: { "@id": websiteId },
     about: { "@id": businessId },
   };
-  if (heroImage) webpage.primaryImageOfPage = { "@type": "ImageObject", url: heroImage };
+  webpage.primaryImageOfPage = { "@type": "ImageObject", url: heroImage };
 
   return {
     "@context": "https://schema.org",
@@ -134,7 +150,7 @@ export function buildSeoSnapshot(
   const siteName = String(data.site.name || data.settings.professional_name).trim();
   const title = String(data.settings.seo_title || siteName).trim();
   const description = String(data.settings.seo_description || "").trim();
-  const imageUrl = safeHttpUrl(data.settings.hero.image_url);
+  const imageUrl = shareImage(data);
 
   return {
     canonicalUrl,
@@ -146,6 +162,7 @@ export function buildSeoSnapshot(
     robots: isPrimaryHost
       ? "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"
       : "noindex,follow",
+    iconLinks: renderIconLinks(data),
     verificationToken: verificationToken.trim(),
     structuredData: buildStructuredData(data, canonicalUrl),
   };
@@ -174,12 +191,15 @@ export function renderSeoHead(snapshot: SeoSnapshot): string {
   ];
   if (snapshot.imageUrl) {
     tags.push(`<meta property="og:image" content="${escapeHtml(snapshot.imageUrl)}">`);
+    tags.push('<meta property="og:image:width" content="1200">');
+    tags.push('<meta property="og:image:height" content="630">');
     tags.push(`<meta property="og:image:alt" content="${escapeHtml(snapshot.title)}">`);
     tags.push(`<meta name="twitter:image" content="${escapeHtml(snapshot.imageUrl)}">`);
   }
   if (snapshot.verificationToken) {
     tags.push(`<meta name="google-site-verification" content="${escapeHtml(snapshot.verificationToken)}">`);
   }
+  tags.push(snapshot.iconLinks);
   tags.push(`<script type="application/ld+json" data-cq-structured-data>${serializeStructuredData(snapshot.structuredData)}</script>`);
   return tags.join("\n  ");
 }

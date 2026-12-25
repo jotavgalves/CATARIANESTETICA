@@ -1,0 +1,18 @@
+.login-page { display: grid; grid-template-columns: 1.15fr 1fr; min-height: 100vh; }
+.login-photo { position: relative; background: var(--wine) url("/assets/fotos/abertura.jpg") 82% 0 / cover; }
+.login-mark { position: absolute; top: 40px; left: 40px; height: 72px; }
+.login-form { display: flex; flex-direction: column; justify-content: center; gap: 22px; width: min(100%, 520px); padding: 48px 40px 48px 72px; }
+.login-form h1 { font-size: 56px; }
+.login-form p { color: var(--text); }
+.login-form .button { min-height: 52px; border-radius: 26px; }
+.login-form .button-quiet { align-self: flex-start; min-height: 44px; margin: -8px 0 0 -12px; }
+.form-message { padding: 14px 16px; border-radius: 6px; background: var(--nude); font-weight: 500; }
+.form-message.is-error { color: var(--danger); }
+
+@media (max-width: 900px) {
+  .login-page { display: block; }
+  .login-photo { height: 34vh; background-position: 100% 0; background-size: auto 150%; }
+  .login-mark { top: 24px; left: 24px; height: 56px; }
+  .login-form { width: 100%; padding: 36px 24px 48px; }
+  .login-form h1 { font-size: 44px; }
+}

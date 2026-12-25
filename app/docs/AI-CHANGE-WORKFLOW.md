@@ -11,7 +11,7 @@
 ## Onde alterar
 
 - Cores compartilhadas: `src/styles/tokens.css`
-- Layout público: `src/styles/public.css`
+- Layout público: `src/styles/site/` (um arquivo por seção)
 - Layout do painel: `src/styles/admin.css`
 - Estrutura pública: `src/public/render.ts`
 - Interações públicas: `src/public/main.ts`

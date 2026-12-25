@@ -37,107 +37,88 @@ export interface SectionSchema {
   key: string;
   label: string;
   description: string;
+  titleLabel?: string;
+  /** null quando a seção não mostra texto de apoio. */
+  subtitleLabel?: string | null;
   fields: SectionField[];
 }
+
+const itemFields: TextSectionField[] = [
+  { key: "title", label: "Título", type: "text", required: true },
+  { key: "text", label: "Texto", type: "textarea" },
+];
 
 export const sectionSchemas: Record<string, SectionSchema> = {
   needs: {
     key: "needs",
     label: "Necessidades",
-    description: "Edite os motivos e necessidades apresentados ao visitante.",
-    fields: [{
-      key: "items",
-      label: "Necessidades",
-      type: "repeater",
-      itemLabel: "necessidade",
-      minimumItems: 1,
-      fields: [
-        { key: "title", label: "Título", type: "text", required: true },
-        { key: "text", label: "Descrição", type: "textarea" },
-      ],
-    }],
+    description: "Lista do que costuma levar alguém à clínica.",
+    fields: [{ key: "items", label: "Necessidades", type: "repeater", itemLabel: "necessidade", minimumItems: 1, fields: itemFields }],
   },
   procedures: {
     key: "procedures",
-    label: "Apresentação dos procedimentos",
-    description: "O conteúdo desta seção vem dos procedimentos cadastrados.",
-    fields: [],
+    label: "Tratamentos",
+    description: "Os títulos dos dois grupos. Cada tratamento é editado na página Tratamentos.",
+    titleLabel: "Título dos tratamentos do rosto",
+    subtitleLabel: null,
+    fields: [{ key: "body_title", label: "Título dos tratamentos do corpo", type: "text" }],
   },
   process: {
     key: "process",
     label: "Como funciona",
-    description: "Organize as imagens e as etapas do atendimento.",
-    fields: [
-      { key: "image_url", label: "Imagem principal", type: "media", slot: "section_landscape" },
-      { key: "secondary_image_url", label: "Imagem secundária", type: "media", slot: "section_portrait" },
-      {
-        key: "steps",
-        label: "Etapas",
-        type: "repeater",
-        itemLabel: "etapa",
-        minimumItems: 1,
-        fields: [
-          { key: "title", label: "Título", type: "text", required: true },
-          { key: "text", label: "Descrição", type: "textarea" },
-        ],
-      },
-    ],
+    description: "As etapas, da conversa ao cuidado em casa.",
+    fields: [{ key: "steps", label: "Etapas", type: "repeater", itemLabel: "etapa", minimumItems: 1, fields: itemFields }],
   },
   about: {
     key: "about",
-    label: "Sobre a profissional",
-    description: "Apresente a profissional e a imagem usada nesta seção.",
+    label: "Catarina",
+    description: "Quem atende na clínica.",
+    subtitleLabel: "Primeiro parágrafo",
     fields: [
-      { key: "image_url", label: "Foto da profissional", type: "media", slot: "section_portrait" },
-      { key: "body", label: "Texto principal", type: "textarea" },
+      { key: "body", label: "Segundo parágrafo", type: "textarea", help: "Uma linha em branco separa parágrafos." },
+      { key: "image_url", label: "Foto da Catarina", type: "media", slot: "section_portrait" },
     ],
   },
   results: {
     key: "results",
     label: "Antes e depois",
-    description: "Os cartões desta seção vêm dos resultados cadastrados.",
+    description: "O título da seção. As fotos são editadas na página Antes e depois.",
     fields: [],
   },
   testimonials: {
     key: "testimonials",
     label: "Depoimentos",
-    description: "Os cartões desta seção vêm dos depoimentos publicados.",
+    description: "O título da seção. Os textos são editados na página Depoimentos.",
     fields: [],
   },
   faq: {
     key: "faq",
-    label: "Perguntas frequentes",
-    description: "As perguntas desta seção vêm do cadastro de perguntas.",
+    label: "Perguntas",
+    description: "O título da seção. As respostas são editadas na página Perguntas.",
     fields: [],
   },
   location: {
     key: "location",
-    label: "Localização",
-    description: "Ligue a foto para exibi-la no card. Desligue a foto para mostrar o Google Maps no mesmo espaço.",
+    label: "Endereço",
+    description: "O endereço com o mapa ou uma foto da clínica.",
+    subtitleLabel: "Texto do endereço",
     fields: [
       {
         key: "media_type",
-        label: "Foto do card",
+        label: "Ao lado do endereço",
         type: "select",
         required: true,
-        help: "Foto ligada mostra a imagem enviada. Foto desligada mostra o mapa incorporado abaixo.",
         options: [
-          { value: "image", label: "Ligada — mostrar a foto" },
-          { value: "map", label: "Desligada — mostrar Google Maps" },
+          { value: "map", label: "Mapa do Google" },
+          { value: "image", label: "Foto da clínica" },
         ],
       },
-      {
-        key: "image_url",
-        label: "Foto do card de atendimento",
-        type: "media",
-        slot: "section_landscape",
-        help: "A foto fica salva mesmo quando estiver desligada. Você pode ligá-la novamente quando quiser.",
-      },
+      { key: "image_url", label: "Foto da clínica", type: "media", slot: "section_landscape" },
       {
         key: "map_embed",
-        label: "Iframe do Google Maps",
+        label: "Mapa do Google",
         type: "textarea",
-        help: "Cole o código de incorporação do Google Maps ou somente a URL de incorporação.",
+        help: "No Google Maps: Compartilhar, Incorporar um mapa, Copiar HTML. Cole aqui.",
       },
     ],
   },
@@ -147,7 +128,7 @@ export function getSectionSchema(sectionKey: string): SectionSchema {
   return sectionSchemas[sectionKey] ?? {
     key: sectionKey,
     label: sectionKey,
-    description: "Esta seção não possui campos adicionais.",
+    description: "",
     fields: [],
   };
 }

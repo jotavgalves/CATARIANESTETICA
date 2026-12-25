@@ -6,6 +6,7 @@ export type MediaSlotKey =
   | "logo_header"
   | "favicon"
   | "hero_desktop"
+  | "hero_cutout"
   | "hero_mobile"
   | "procedure_card"
   | "result_before"
@@ -26,6 +27,8 @@ export interface MediaSlotDefinition {
   fit: MediaFit;
   defaultZoom?: number;
   acceptsSvg: boolean;
+  /** Guarda o fundo transparente do arquivo. */
+  transparent?: boolean;
   help: string;
 }
 
@@ -40,11 +43,11 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 2000,
     fit: "contain",
     acceptsSvg: false,
-    help: "Mantém a proporção original e reduz apenas quando necessário.",
+    help: "Mantém a proporção da foto.",
   },
   logo_header: {
     key: "logo_header",
-    label: "Logo do cabeçalho",
+    label: "Marca",
     category: "identity",
     kind: "logo",
     width: null,
@@ -52,11 +55,12 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 1600,
     fit: "contain",
     acceptsSvg: true,
-    help: "SVG sanitizado permanece vetorial, sem conversão para PNG. PNG e WebP transparentes também são aceitos.",
+    transparent: true,
+    help: "SVG, PNG ou WebP com fundo transparente.",
   },
   favicon: {
     key: "favicon",
-    label: "Favicon e ícones",
+    label: "Ícone da aba",
     category: "identity",
     kind: "favicon",
     width: 512,
@@ -65,11 +69,12 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     fit: "contain",
     defaultZoom: 0.84,
     acceptsSvg: true,
-    help: "Enquadramento quadrado com margem de segurança. Gera 32, 180, 192 e 512 px.",
+    transparent: true,
+    help: "Desenho quadrado, simples o bastante para ser lido bem pequeno.",
   },
   hero_desktop: {
     key: "hero_desktop",
-    label: "Hero desktop",
+    label: "Abertura no computador",
     category: "hero",
     kind: "photo",
     width: 1920,
@@ -77,11 +82,24 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 2400,
     fit: "cover",
     acceptsSvg: false,
-    help: "Formato horizontal 16:9 para computadores.",
+    help: "Foto deitada, com a modelo à direita e espaço para o título à esquerda.",
+  },
+  hero_cutout: {
+    key: "hero_cutout",
+    label: "Recorte da modelo",
+    category: "hero",
+    kind: "graphic",
+    width: 1920,
+    height: 1080,
+    maximumDimension: 2400,
+    fit: "cover",
+    acceptsSvg: false,
+    transparent: true,
+    help: "A mesma foto do computador, sem o fundo, em PNG ou WebP. Faz a primeira linha do título passar por trás da modelo. Use o mesmo enquadramento da foto.",
   },
   hero_mobile: {
     key: "hero_mobile",
-    label: "Hero mobile",
+    label: "Abertura no celular",
     category: "hero",
     kind: "photo",
     width: 1080,
@@ -89,11 +107,11 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 1800,
     fit: "cover",
     acceptsSvg: false,
-    help: "Formato vertical 4:5 para celulares.",
+    help: "Foto em pé. Sem ela, o celular usa a do computador.",
   },
   procedure_card: {
     key: "procedure_card",
-    label: "Cartão de procedimento",
+    label: "Tratamento",
     category: "procedures",
     kind: "photo",
     width: 1200,
@@ -101,11 +119,11 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 1800,
     fit: "cover",
     acceptsSvg: false,
-    help: "Formato 4:3 para a grade de procedimentos.",
+    help: "Foto deitada, na proporção 4 por 3.",
   },
   result_before: {
     key: "result_before",
-    label: "Resultado — antes",
+    label: "Antes e depois, antes",
     category: "results",
     kind: "photo",
     width: 1200,
@@ -113,11 +131,11 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 2200,
     fit: "cover",
     acceptsSvg: false,
-    help: "Formato vertical 4:5. Use o mesmo enquadramento visual da foto depois.",
+    help: "Foto em pé, com o mesmo enquadramento da foto de depois.",
   },
   result_after: {
     key: "result_after",
-    label: "Resultado — depois",
+    label: "Antes e depois, depois",
     category: "results",
     kind: "photo",
     width: 1200,
@@ -125,11 +143,11 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 2200,
     fit: "cover",
     acceptsSvg: false,
-    help: "Formato vertical 4:5. Use o mesmo enquadramento visual da foto antes.",
+    help: "Foto em pé, com o mesmo enquadramento da foto de antes.",
   },
   testimonial_photo: {
     key: "testimonial_photo",
-    label: "Foto de depoimento",
+    label: "Foto de quem deu o depoimento",
     category: "testimonials",
     kind: "photo",
     width: 800,
@@ -137,11 +155,11 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 1200,
     fit: "cover",
     acceptsSvg: false,
-    help: "Formato quadrado 1:1.",
+    help: "Foto quadrada.",
   },
   section_portrait: {
     key: "section_portrait",
-    label: "Imagem vertical de seção",
+    label: "Foto em pé de uma seção",
     category: "sections",
     kind: "photo",
     width: 1200,
@@ -149,11 +167,11 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 2000,
     fit: "cover",
     acceptsSvg: false,
-    help: "Formato vertical 4:5.",
+    help: "Foto em pé.",
   },
   section_landscape: {
     key: "section_landscape",
-    label: "Imagem horizontal de seção",
+    label: "Foto deitada de uma seção",
     category: "sections",
     kind: "photo",
     width: 1600,
@@ -161,11 +179,11 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 2200,
     fit: "cover",
     acceptsSvg: false,
-    help: "Formato horizontal 8:5.",
+    help: "Foto deitada.",
   },
   social_share: {
     key: "social_share",
-    label: "Compartilhamento social",
+    label: "Link compartilhado",
     category: "social",
     kind: "graphic",
     width: 1200,
@@ -173,7 +191,7 @@ export const mediaSlots: Record<MediaSlotKey, MediaSlotDefinition> = {
     maximumDimension: 1600,
     fit: "cover",
     acceptsSvg: false,
-    help: "Formato 1,91:1 para WhatsApp, Facebook e outras redes.",
+    help: "Aparece no WhatsApp e nas redes quando alguém manda o link do site.",
   },
 };
 

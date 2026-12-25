@@ -11,7 +11,7 @@
 - `src/admin/media-processor.ts`: valida arquivos, sanitiza SVG, calcula checksum e gera originais/variantes.
 - `src/admin/media-editor.ts`: interface do enquadrador. Reutiliza o renderizador do processador e não acessa banco ou Storage.
 - `src/admin/media-service.ts`: coordena upload, reenquadramento, lixeira e exclusão sem manipular DOM.
-- `src/public/responsive-media.ts`: aplica exclusivamente as versões desktop e mobile no site público.
+- `src/public/render.ts`: escolhe a foto de computador ou de celular da abertura.
 
 ## Regras obrigatórias
 

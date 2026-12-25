@@ -12,7 +12,7 @@ function filesUnder(directory: string): string[] {
 }
 
 const sourceFiles = filesUnder(join(root, "src"));
-const source = Object.fromEntries(sourceFiles.map((path) => [relative(root, path), readFileSync(path, "utf8")]));
+const source = Object.fromEntries(sourceFiles.map((path) => [relative(root, path).replaceAll("\\", "/"), readFileSync(path, "utf8")]));
 const authMethods = /supabase\.auth\.(?:signInWithPassword|signInWithOtp|resetPasswordForEmail|updateUser|signOut|getSession|onAuthStateChange)\b/;
 
 function moduleScriptCount(htmlPath: string): number {

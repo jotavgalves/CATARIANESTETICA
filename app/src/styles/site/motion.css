@@ -1,0 +1,35 @@
+/* Tudo aqui respeita "reduzir movimento". A classe is-waiting vem de src/public/reveal.ts. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); }
+  .hero-title span { animation: rise 1s 0.15s var(--ease-out) both; }
+  .hero-title span:nth-child(3) { animation-delay: 0.25s; }
+  .hero-title-behind span:first-child { animation: leave-hair 1.4s var(--ease-out) both; }
+  .hero-action { animation: rise 0.9s 0.45s var(--ease-out) both; }
+
+  .treatment-photo img,
+  .about > img { transition: clip-path 1.1s var(--ease-out), transform 1.4s var(--ease-out), scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .treatment:nth-child(even) .treatment-photo img { transition-delay: 0.12s, 0.12s, 0s; }
+
+  .is-waiting .treatment-photo img,
+  .about.is-waiting > img { clip-path: inset(0 0 100% 0); transform: scale(1.1); }
+  .footer-name span { transition: transform 1.2s var(--ease-out); }
+  .footer-name span + span { transition-delay: 0.1s; }
+  .footer-name.is-waiting span { transform: translateY(105%); }
+
+  /* Ao rolar, a primeira linha volta para trás do cabelo. Só ela se move: mexer no h1 inteiro jogaria o resto para trás das costas. */
+  @supports (animation-timeline: scroll()) {
+    @media (min-width: 1280px) {
+      .hero-title-behind span:first-child {
+        animation: leave-hair 1.4s var(--ease-out) both, return-to-hair linear both;
+        animation-timeline: auto, scroll(root);
+        animation-range: normal, 0 100vh;
+      }
+    }
+  }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(44px); } }
+
+@keyframes leave-hair { from { transform: translateX(62%); } }
+
+@keyframes return-to-hair { to { translate: 16vw 0; } }

@@ -464,7 +464,7 @@ export async function generateMediaFiles(
     ? { width: slot.width, height: slot.height }
     : proportionalSize(source, slot.maximumDimension);
   const normalized = normalizeMediaTransform(source, dimensions.width, dimensions.height, transform);
-  const canvas = renderMediaCanvas(source, dimensions.width, dimensions.height, normalized, false);
+  const canvas = renderMediaCanvas(source, dimensions.width, dimensions.height, normalized, Boolean(slot.transparent));
   const file = await encodedRaster(canvas, source.originalName, "image/webp");
   return [{
     slotKey: slot.key,

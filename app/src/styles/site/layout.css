@@ -1,0 +1,39 @@
+:root { --margin: max(clamp(24px, 5vw, 72px), calc((100vw - 1440px) / 2)); }
+
+html { scroll-behavior: smooth; }
+body { overflow-x: hidden; font-size: 19px; line-height: 1.45; text-rendering: optimizelegibility; }
+section { position: relative; }
+h2 { font-size: 88px; line-height: 0.94; letter-spacing: -0.045em; }
+h3 { font-size: 32px; line-height: 1.1; letter-spacing: -0.025em; }
+
+.button { display: inline-flex; align-items: center; height: 72px; padding: 0 38px; border: 0; border-radius: 36px; background: var(--nude); color: var(--ink); font-size: 21px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; transition: background-color 0.2s ease; }
+.button:hover { background: #fff; }
+.button:active { background: var(--skin); }
+.button img { width: 26px; height: 26px; margin-right: 12px; }
+.button-wine { background: var(--wine); color: #fff; }
+.button-wine:hover { background: var(--wine-hover); }
+
+.text-link { display: inline-block; padding: 6px 0; background: linear-gradient(currentcolor 0 0) 0 calc(100% - 4px) / 100% 1px no-repeat; font-weight: 600; transition: background-size 0.35s ease; }
+.text-link:hover { background-position: 100% calc(100% - 4px); background-size: 0 1px; }
+
+.loading-screen,
+.error-state { display: grid; min-height: 100vh; place-content: center; justify-items: center; gap: 24px; padding: 24px; color: var(--text); text-align: center; }
+.error-state h1 { color: var(--wine); font-size: clamp(40px, 7vw, 72px); line-height: 1; letter-spacing: -0.03em; }
+
+@media (min-width: 1280px) and (max-width: 1439px) {
+  h2 { font-size: 6vw; }
+}
+
+@media (max-width: 1279px) {
+  body { font-size: 18px; }
+  h2 { font-size: min(14.4vw, 84px); }
+  .button { display: flex; justify-content: center; height: 66px; font-size: 20px; }
+}
+
+@media (max-width: 350px) {
+  .button { padding: 0 20px; font-size: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

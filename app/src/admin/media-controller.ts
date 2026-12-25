@@ -14,7 +14,7 @@ import {
   type MediaUploadProgress,
   type MediaUploadResult,
 } from "./media-service";
-import type { AdminViewState, MediaFilter } from "./render";
+import type { AdminViewState, MediaFilter } from "./view-state";
 
 export interface MediaControllerDependencies {
   getState: () => AdminViewState | null;
@@ -74,20 +74,30 @@ function showUploadResult(input: HTMLInputElement, result: MediaUploadResult): v
     elements.preview.src = result.primaryUrl;
     elements.preview.hidden = false;
   }
-  if (elements.status) elements.status.textContent = "Mídia pronta e enviada.";
+  if (elements.status) elements.status.textContent = "Foto enviada. Salve para aparecer no site.";
   if (elements.meta) {
-    elements.meta.textContent = `${result.primaryVariant.width} × ${result.primaryVariant.height}px · ${formatByteSize(result.primaryVariant.size_bytes)} · original preservado`;
+    elements.meta.textContent = `${result.primaryVariant.width} × ${result.primaryVariant.height}px · ${formatByteSize(result.primaryVariant.size_bytes)} `;
   }
   if (elements.progress) elements.progress.value = 100;
 }
 
+/** Tira a foto do formulário. O arquivo continua na lista de fotos. */
+function clearUpload(button: HTMLElement): void {
+  const field = button.closest<HTMLElement>("[data-upload-field]");
+  const value = field?.querySelector<HTMLInputElement>('input[type="hidden"]');
+  const preview = field?.querySelector<HTMLImageElement>("[data-upload-preview]");
+  if (value) value.value = "";
+  if (preview) preview.hidden = true;
+  button.hidden = true;
+}
+
 function normalizeMediaError(context: string, error: unknown): AdminError {
   const fallbackByContext: Record<string, { code: string; message: string }> = {
-    upload: { code: "MEDIA_UPLOAD_FAILED", message: "Não foi possível enviar a mídia." },
+    upload: { code: "MEDIA_UPLOAD_FAILED", message: "Não foi possível enviar a foto." },
     reframe: { code: "MEDIA_REFRAME_FAILED", message: "Não foi possível aplicar o novo enquadramento." },
-    trash: { code: "MEDIA_TRASH_FAILED", message: "Não foi possível enviar a mídia para a lixeira." },
-    restore: { code: "MEDIA_RESTORE_FAILED", message: "Não foi possível restaurar a mídia." },
-    delete: { code: "MEDIA_DELETE_FAILED", message: "Não foi possível excluir a mídia definitivamente." },
+    trash: { code: "MEDIA_TRASH_FAILED", message: "Não foi possível enviar a foto para a lixeira." },
+    restore: { code: "MEDIA_RESTORE_FAILED", message: "Não foi possível restaurar a foto." },
+    delete: { code: "MEDIA_DELETE_FAILED", message: "Não foi possível excluir a foto definitivamente." },
   };
   const fallback = fallbackByContext[context] ?? fallbackByContext.upload;
   const normalized = normalizeAdminError(error, fallback);
@@ -173,10 +183,10 @@ export function createMediaController(dependencies: MediaControllerDependencies)
     const file = data.get("file");
     const input = form.querySelector<HTMLInputElement>('input[name="file"]');
     if (!(file instanceof File) || file.size === 0 || !input) {
-      throw new AdminError("Escolha uma mídia.", "MEDIA_FILE_REQUIRED", "file");
+      throw new AdminError("Escolha uma foto.", "MEDIA_FILE_REQUIRED", "file");
     }
     const result = await processMedia(input, file, value(data, "slot_key") || "general", value(data, "alt_text"));
-    if (result) await reloadData("Mídia enviada e registrada na biblioteca.");
+    if (result) await reloadData("Foto enviada.");
   };
 
   const handleUploadInput = async (input: HTMLInputElement): Promise<void> => {
@@ -187,7 +197,7 @@ export function createMediaController(dependencies: MediaControllerDependencies)
     if (!file) return;
     const form = input.closest<HTMLFormElement>("form");
     const target = form?.querySelector<HTMLInputElement>(`[name="${targetName}"]`);
-    if (!form || !target) throw new AdminError("O campo de destino da mídia não foi encontrado.", "MEDIA_TARGET_NOT_FOUND");
+    if (!form || !target) throw new AdminError("O campo de destino da foto não foi encontrado.", "MEDIA_TARGET_NOT_FOUND");
 
     input.disabled = true;
     try {
@@ -195,7 +205,7 @@ export function createMediaController(dependencies: MediaControllerDependencies)
       if (!result) return;
       target.value = result.primaryUrl;
       target.dispatchEvent(new Event("change", { bubbles: true }));
-      setMessage("Mídia enviada. Salve o formulário para aplicar a alteração.");
+      setMessage("Foto enviada. Salve para aparecer no site.");
     } finally {
       input.disabled = false;
       input.value = "";
@@ -232,6 +242,12 @@ export function createMediaController(dependencies: MediaControllerDependencies)
     const state = getState();
     if (!state) return false;
 
+    const clearButton = target.closest<HTMLElement>("[data-upload-clear]");
+    if (clearButton) {
+      clearUpload(clearButton);
+      return true;
+    }
+
     const filterButton = target.closest<HTMLElement>("[data-media-filter]");
     if (filterButton) {
       state.mediaFilter = filterButton.dataset.mediaFilter as MediaFilter;
@@ -249,9 +265,9 @@ export function createMediaController(dependencies: MediaControllerDependencies)
     const trashButton = target.closest<HTMLElement>("[data-media-trash]");
     const trashItem = findMedia(trashButton?.dataset.mediaTrash);
     if (trashItem) {
-      if (window.confirm("Enviar esta mídia para a lixeira? Ela poderá ser restaurada.")) {
+      if (window.confirm("Mandar esta foto para a lixeira? Dá para restaurar depois.")) {
         void sendMediaToTrash(trashItem)
-          .then(() => reloadData("Mídia enviada para a lixeira."))
+          .then(() => reloadData("Foto na lixeira."))
           .catch((error: unknown) => fail("trash", error));
       }
       return true;
@@ -261,7 +277,7 @@ export function createMediaController(dependencies: MediaControllerDependencies)
     const restoreItem = findMedia(restoreButton?.dataset.mediaRestore);
     if (restoreItem) {
       void restoreMediaFromTrash(restoreItem)
-        .then(() => reloadData("Mídia restaurada."))
+        .then(() => reloadData("Foto restaurada."))
         .catch((error: unknown) => fail("restore", error));
       return true;
     }
@@ -269,9 +285,9 @@ export function createMediaController(dependencies: MediaControllerDependencies)
     const permanentButton = target.closest<HTMLElement>("[data-media-delete-permanent]");
     const permanentItem = findMedia(permanentButton?.dataset.mediaDeletePermanent);
     if (permanentItem) {
-      if (window.confirm("Excluir definitivamente o original e todas as versões? Esta ação não pode ser desfeita.")) {
+      if (window.confirm("Excluir a foto de vez? Não dá para desfazer.")) {
         void deleteMediaPermanently(permanentItem)
-          .then(() => reloadData("Mídia excluída definitivamente."))
+          .then(() => reloadData("Foto excluída."))
           .catch((error: unknown) => fail("delete", error));
       }
       return true;

@@ -14,7 +14,7 @@ function renumberRepeater(repeater: HTMLElement): void {
       const field = control.closest<HTMLElement>("[data-field-name]");
       if (field) field.dataset.fieldName = control.name;
       const label = control.closest<HTMLElement>(".field")?.querySelector<HTMLLabelElement>("label");
-      if (label) label.htmlFor = control.id;
+      if (label && control.type !== "hidden") label.htmlFor = control.id;
     });
     row.querySelectorAll<HTMLInputElement>("[data-upload-target]").forEach((upload) => {
       upload.dataset.uploadTarget = upload.dataset.uploadTarget?.replace(new RegExp(`^content\\.${key}\\.\\d+\\.`), `content.${key}.${index}.`);
@@ -38,11 +38,11 @@ function resetClonedRow(row: HTMLElement): void {
 }
 
 export function handleSectionEditorClick(target: Element): boolean {
-  const action = target.closest<HTMLElement>("[data-section-item-add], [data-section-item-remove], [data-section-item-duplicate], [data-section-item-up], [data-section-item-down]");
+  const action = target.closest<HTMLElement>("[data-section-item-add], [data-section-item-remove], [data-section-item-up], [data-section-item-down]");
   if (!action) return false;
   const repeater = action.closest<HTMLElement>("[data-section-repeater]");
   if (!repeater) return false;
-  const list = repeater.querySelector<HTMLElement>(".section-repeater-list");
+  const list = repeater.querySelector<HTMLElement>("[data-section-repeater-list]");
   if (!list) return false;
 
   if (action.hasAttribute("data-section-item-add")) {
@@ -61,10 +61,6 @@ export function handleSectionEditorClick(target: Element): boolean {
 
   if (action.hasAttribute("data-section-item-remove")) {
     row.remove();
-  } else if (action.hasAttribute("data-section-item-duplicate")) {
-    const clone = row.cloneNode(true) as HTMLElement;
-    clone.querySelectorAll<HTMLInputElement>("input[type='file']").forEach((input) => { input.value = ""; });
-    row.after(clone);
   } else if (action.hasAttribute("data-section-item-up") && row.previousElementSibling) {
     row.previousElementSibling.before(row);
   } else if (action.hasAttribute("data-section-item-down") && row.nextElementSibling) {

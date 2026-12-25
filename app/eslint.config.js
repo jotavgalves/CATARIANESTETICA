@@ -10,7 +10,7 @@ const restrictedGlobals = [
 ];
 
 export default tseslint.config(
-  { ignores: ["dist/**", "node_modules/**", "supabase/functions/**"] },
+  { ignores: ["dist/**", ".wrangler/**", "node_modules/**", "supabase/functions/**"] },
   {
     files: ["**/*.js", "**/*.mjs", "**/*.cjs"],
     ...js.configs.recommended,

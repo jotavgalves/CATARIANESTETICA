@@ -2,6 +2,8 @@
 
 Aplicação multi-site composta por um site público e um painel administrativo. O conteúdo fica no Supabase e o mesmo código pode ser espelhado para outros domínios alterando apenas `VITE_SITE_IDENTIFIER` ou cadastrando o domínio em `cq_site_domains`.
 
+Desenho atual, cores, textos e como voltar atrás: [docs/DESENHO-2026-12.md](docs/DESENHO-2026-12.md).
+
 ## Desenvolvimento
 
 ```bash

@@ -1,0 +1,20 @@
+.site-header { position: absolute; z-index: 5; top: 0; left: 0; display: flex; align-items: center; gap: 44px; padding: 34px 0 0 var(--margin); color: var(--nude); }
+.brand { display: flex; align-items: center; gap: 16px; font: 400 27px/1 var(--serif); letter-spacing: -0.01em; }
+.brand span { white-space: nowrap; }
+.brand img { width: auto; height: 56px; }
+.site-menu { display: flex; gap: 26px; font-size: 18px; font-weight: 500; }
+.site-menu a { padding: 8px 0 5px; border-bottom: 1px solid transparent; transition: border-color 0.2s ease; }
+.site-menu a:hover { border-color: currentcolor; }
+.menu-link { display: none; }
+
+@media (max-width: 1279px) {
+  .site-header { position: relative; justify-content: space-between; gap: 0; height: 76px; padding: 0 var(--margin); background: var(--wine-deep); }
+  .brand { gap: 12px; font-size: 25px; }
+  .brand img { height: 46px; }
+  .site-menu { display: none; }
+  .menu-link { display: block; width: 48px; height: 48px; margin-right: -10px; background: linear-gradient(var(--nude) 0 0) 50% 18px / 28px 1.5px no-repeat, linear-gradient(var(--nude) 0 0) 50% 29px / 28px 1.5px no-repeat; }
+}
+
+@media (max-width: 350px) {
+  .brand { font-size: 22px; }
+}
