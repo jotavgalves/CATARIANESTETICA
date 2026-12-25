@@ -7,6 +7,7 @@ Site e painel foram redesenhados em 25/12/2026. O banco (tabelas, permissões, E
 | O quê | Arquivo |
 |---|---|
 | Página pública | `src/public/render.ts` (casca e abertura) e `src/public/sections.ts` (uma função por seção) |
+| Menu do celular | `src/public/menu.ts` e `src/styles/site/menu.css` |
 | Links de WhatsApp, mapa e rota | `src/public/links.ts` |
 | Entrada do texto e das fotos na tela | `src/public/reveal.ts` e `src/styles/site/motion.css` |
 | Título, descrição, ícones e dados para buscadores | `src/public/seo.ts` |

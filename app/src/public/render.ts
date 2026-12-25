@@ -20,7 +20,14 @@ function renderHeader(settings: SiteSettings, sections: RenderedSection[]): stri
     <header class="site-header">
       <a class="brand" href="#inicio">${logo ? `<img src="${logo}" alt="">` : ""}<span>${escapeHtml(settings.professional_name)}</span></a>
       <nav class="site-menu" aria-label="Principal">${links}</nav>
-      <a class="menu-link" href="#menu" aria-label="Ver o menu"></a>
+      <details class="mobile-menu">
+        <summary aria-label="Menu"></summary>
+        <div class="mobile-menu-panel">
+          <nav aria-label="Menu">${links}</nav>
+          <a class="button" href="${contactUrl(settings)}" ${contactTracking} data-placement="menu"><img src="/assets/icons/whatsapp-vinho.svg" alt="" width="26" height="26">${escapeHtml(settings.hero.primary_cta || "WhatsApp")}</a>
+          <address>${escapeHtml(settings.address_line)}</address>
+        </div>
+      </details>
     </header>`;
 }
 
@@ -64,7 +71,7 @@ function renderFooter(data: PublicSitePayload, sections: RenderedSection[]): str
           <a class="button" href="${contactUrl(settings)}" ${contactTracking} data-placement="footer"><img src="/assets/icons/whatsapp-vinho.svg" alt="" width="26" height="26">${escapeHtml(settings.phone || "WhatsApp")}</a>
         </div>
         ${treatments ? `<nav aria-label="Tratamentos"><h3>Tratamentos</h3><ul>${treatments}</ul></nav>` : ""}
-        <nav id="menu" aria-label="Clínica">
+        <nav aria-label="Clínica">
           <h3>Clínica</h3>
           <ul>${clinic}${instagram ? `<li><a href="${instagram}" target="_blank" rel="noopener" data-track="click_instagram">Instagram</a></li>` : ""}</ul>
           <address>${escapeHtml(settings.address_line)}<br>${escapeHtml(city)}${settings.opening_hours ? `<br>${escapeHtml(settings.opening_hours)}` : ""}</address>

@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 import type { ConsentState, PublicSitePayload } from "../lib/types";
 import { AnalyticsService } from "./analytics";
 import { readConsent, renderConsentBanner } from "./consent";
+import { initializeMenu } from "./menu";
 import { renderPublicSite } from "./render";
 import { initializeReveal } from "./reveal";
 
@@ -94,6 +95,7 @@ async function start(): Promise<void> {
 
   try {
     const data = embeddedData() ?? await renderInBrowser(root);
+    initializeMenu();
     initializeReveal();
     protectImages();
     await initializeAnalytics(data, consentRoot);

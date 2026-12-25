@@ -80,6 +80,12 @@ describe("página pública", () => {
     expect(html).not.toContain("resultados");
   });
 
+  it("tem um menu de verdade no celular, com os mesmos links do computador", () => {
+    const menu = renderPublicSite(site()).match(/<details class="mobile-menu">[\s\S]*?<\/details>/)?.[0] ?? "";
+    expect(menu).toContain("<summary");
+    expect(menu).toContain('href="#tratamentos"');
+  });
+
   it("escapa o texto que vem do painel", () => {
     const data = site();
     data.settings.hero.title = "<script>alert(1)</script>";
